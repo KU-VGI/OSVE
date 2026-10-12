@@ -1,0 +1,6 @@
+-r requirements.txt
+gradio>=5.50,<6
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+python-multipart>=0.0.18,<1
+pydantic>=2.10,<3

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OSVE · Video editing</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f5f4f1;color:#202124;font-family:Arial,Helvetica,sans-serif}main{max-width:1216px;margin:0 auto;padding:24px 24px 18px}
+    header{display:flex;align-items:center;justify-content:space-between;padding-bottom:20px}h1{font-size:27px;letter-spacing:-1px;margin:0}.brand{display:flex;align-items:baseline;gap:18px}.brand span{font-size:15px;color:#777b80}.ready{font-size:13px;color:#626a65;display:flex;align-items:center;gap:7px}.dot{width:6px;height:6px;background:#638668;border-radius:50%}
+    .controls{display:grid;grid-template-columns:112px 1fr 130px 132px 150px;gap:14px;align-items:end;padding:0 0 24px}label,.timing-label{display:block;font-size:12px;color:#74787c;margin-bottom:8px}input,select,button{font:inherit}input[type=text],select{width:100%;height:43px;border:1px solid #d7d9d9;border-radius:7px;padding:0 13px;background:white;color:#222;outline:none;font-size:16px}input:focus,select:focus{border-color:#656c72;box-shadow:0 0 0 2px #2221}button{height:43px;border:0;border-radius:7px;padding:0 22px;background:#202427;color:white;cursor:pointer;font-size:15px;font-weight:600}button:active{background:#50575e;transform:translateY(1px)}button:disabled{cursor:wait;background:#73787c}select:disabled,input:disabled{opacity:.65}.timing{text-align:right;white-space:nowrap}.timing-label{font-size:12px}.timer{height:43px;line-height:43px;font-size:28px;font-variant-numeric:tabular-nums;letter-spacing:-.8px}.timer small{font-size:16px;color:#7b7f83;margin-left:3px}
+    .videos{display:grid;grid-template-columns:1fr 1fr;gap:24px}.panel-top{display:flex;align-items:center;justify-content:space-between;height:32px;margin-bottom:8px;font-size:14px}.panel-top span{color:#85898d;font-size:12px;margin-left:8px}.link{background:none;border:0;padding:0;color:#73787c;font-weight:400;font-size:12px;height:auto;cursor:pointer}.video-wrap{position:relative;aspect-ratio:1;background:#e8e7e3;overflow:hidden}video{display:block;width:100%;height:100%;object-fit:contain;background:#e8e7e3}.empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8b8e8f;font-size:16px;background:#e8e7e3}.empty.hidden{display:none}.status-line{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-top:17px;font-size:12px;color:#7a7e82;min-height:18px}#status.error{color:#b3463c}#download{color:#4f5962;text-decoration:none}#download:hover{text-decoration:underline}.cursor{position:fixed;left:-100px;top:-100px;width:13px;height:19px;z-index:1000;pointer-events:none;filter:drop-shadow(0 1px 1px #0005)}
+    @media(max-width:800px){.controls{grid-template-columns:1fr 1fr}.timing{text-align:left}.brand span{display:none}.videos{gap:12px}.ready{font-size:11px}main{padding:18px}.status-line{align-items:flex-start}.video-wrap{aspect-ratio:1}}
+  </style>
+</head>
+<body><main>
+  <header><div class="brand"><h1>OSVE</h1><span>One-step video editing</span></div><div class="ready"><i class="dot"></i><span id="model-status">Connecting</span></div></header>
+  <section class="controls">
+    <div><label for="source-prompt">Source prompt</label><input id="source-prompt" type="text" value="wolf"></div>
+    <div><label for="target-prompt">Target prompt</label><input id="target-prompt" type="text" placeholder="Describe the edit" autocomplete="off"></div>
+    <div><label for="window">Window</label><select id="window"><option>7</option><option>15</option><option>23</option><option>31</option><option>41</option><option>43</option></select></div>
+    <button id="run" disabled>Edit video</button>
+    <div class="timing"><div class="timing-label" id="timer-label">Click to preview</div><div class="timer"><span id="elapsed">0.00</span><small>s</small></div></div>
+  </section>
+  <section class="videos">
+    <div><div class="panel-top"><div>Source<span id="source-details"></span></div><button class="link" id="choose">Change video</button><input type="file" id="upload" accept="video/*" hidden></div><div class="video-wrap"><video id="source-video" muted playsinline preload="auto" controls></video></div></div>
+    <div><div class="panel-top"><div id="result-title">Result</div><a id="download" hidden download="osve_edited.mp4">Save video</a></div><div class="video-wrap"><video id="result-video" muted playsinline preload="auto" controls></video><div class="empty" id="placeholder">Your edit will appear here</div></div></div>
+  </section>
+  <div class="status-line"><div id="status">Ready</div><div id="settings"></div></div>
+</main>
+<svg class="cursor" id="cursor" viewBox="0 0 16 24"><path d="M1 1V20L6 15L10 23L13 21L9 14L15 13Z" fill="#fff" stroke="#222" stroke-width="1.2"/></svg>
+<script>
+const $=id=>document.getElementById(id), source=$('source-video'), output=$('result-video');
+let inputId=null,busy=false,startTime=0,raf=null;
+window.editHistory=[]; window.actionLog=[];
+const log=(event,data={})=>window.actionLog.push({event,epoch_ms:Date.now(),performance_ms:performance.now(),...data});
+document.addEventListener('mousemove',e=>{$('cursor').style.left=e.clientX+'px';$('cursor').style.top=e.clientY+'px'});
+const settings=()=>{$('settings').textContent=`Window ${$('window').value} · Stride ${Number($('window').value)-2} · 512 × 512`};
+function waitVideo(video,url){return new Promise((resolve,reject)=>{const done=()=>{clean();resolve()};const fail=()=>{clean();reject(new Error('Could not load video'))};const clean=()=>{video.removeEventListener('canplay',done);video.removeEventListener('error',fail)};video.addEventListener('canplay',done);video.addEventListener('error',fail);video.src=url;video.load()})}
+function lock(value){busy=value;for(const id of ['source-prompt','target-prompt','window','run','choose'])$(id).disabled=value;$('run').textContent=value?'Editing…':'Edit video'}
+function tick(){if(!busy)return;$('elapsed').textContent=((performance.now()-startTime)/1000).toFixed(2);raf=requestAnimationFrame(tick)}
+function sourceDetails(){if(Number.isFinite(source.duration))$('source-details').textContent=source.duration.toFixed(1)+' s clip'}
+source.addEventListener('loadedmetadata',sourceDetails);
+$('window').addEventListener('change',()=>{settings();log('window_change',{window:Number($('window').value)})});
+$('choose').onclick=()=>$('upload').click();
+$('upload').onchange=async()=>{if(!$('upload').files[0])return;lock(true);$('status').textContent='Loading source';try{const body=new FormData();body.append('video',$('upload').files[0]);const response=await fetch('/api/upload',{method:'POST',body});if(!response.ok)throw new Error('Upload failed');const data=await response.json();await waitVideo(source,data.url);inputId=data.id;$('status').textContent='Ready';log('upload_complete',{input_id:inputId})}catch(e){$('status').textContent=e.message}finally{lock(false)}};
+$('run').onclick=async()=>{
+  if(busy)return;
+  const target=$('target-prompt').value.trim(),src=$('source-prompt').value.trim();
+  if(!target||!src){$('status').textContent='Enter a source and target prompt.';return}
+  startTime=performance.now();const clickEpoch=Date.now();lock(true);tick();source.pause();output.pause();
+  $('status').classList.remove('error');$('status').textContent='Starting';$('timer-label').textContent='Click to preview';$('download').hidden=true;
+  log('run_clicked',{target,window:Number($('window').value)});
+  try{
+    const response=await fetch('/api/edit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({input_id:inputId,source_prompt:src,target_prompt:target,window:Number($('window').value),max_frames:40})});
+    const create=await response.json();if(!response.ok)throw new Error(create.detail||'Edit failed');
+    let result;
+    for(;;){const res=await fetch('/api/jobs/'+create.id);result=await res.json();$('status').textContent=result.stage;log('job_status',{id:create.id,stage:result.stage,state:result.state});if(result.state==='done')break;if(result.state==='failed')throw new Error(result.error);await new Promise(r=>setTimeout(r,100))}
+    $('status').textContent='Loading result';
+    await Promise.all([waitVideo(source,result.source_url),waitVideo(output,result.output_url)]);
+    const elapsed=(performance.now()-startTime)/1000;
+    cancelAnimationFrame(raf);$('elapsed').textContent=elapsed.toFixed(2);$('timer-label').textContent='Ready to play';
+    $('placeholder').classList.add('hidden');$('result-title').textContent='Result · '+target;
+    $('status').textContent=result.cache_hit?'Complete · source analysis reused':'Complete · includes source analysis';
+    $('download').href=result.output_url;$('download').hidden=false;
+    source.currentTime=0;output.currentTime=0;
+    const playback=await Promise.allSettled([source.play(),output.play()]);
+    const record={id:result.id,target,window:result.window,stride:result.stride,cache_hit:result.cache_hit,click_epoch_ms:clickEpoch,preview_ready_epoch_ms:Date.now(),click_to_preview_seconds:elapsed,backend_seconds:result.backend_seconds,playback_started:playback.every(r=>r.status==='fulfilled')};
+    window.editHistory.push(record);log('preview_ready',record);
+    await fetch('/api/jobs/'+result.id+'/client-timing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(record)});
+  }catch(e){cancelAnimationFrame(raf);$('status').textContent=e.message;$('status').classList.add('error');log('error',{message:e.message})}finally{lock(false)}
+};
+fetch('/api/config').then(r=>r.json()).then(async c=>{inputId=c.example_id;$('window').value=String(c.window);settings();await waitVideo(source,c.example_url);$('model-status').textContent=c.ready?'Model ready':'Model loading';$('run').disabled=!c.ready;log('app_ready')}).catch(e=>{$('status').textContent=e.message});
+</script></body></html>

@@ -216,3 +216,38 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# OSVE DMD2 release exclusions
+# Generated data and model weights
+outputs/
+checkpoints/
+models/
+data/
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.ckpt
+*.onnx
+*.mp4
+!examples/**/*.mp4
+*.webm
+*.gif
+*.log
+wandb/
+
+# Environments and local configuration
+__pycache__/
+*.py[cod]
+.venv*/
+venv/
+.env
+.env.*
+!.env.example
+.cache/
+.pytest_cache/
+.ipynb_checkpoints/
+.idea/
+.vscode/
+.DS_Store
+reference/

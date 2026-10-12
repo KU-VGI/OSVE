@@ -1,0 +1,123 @@
+[
+  {
+    "id": "watchtower",
+    "title": "Watchtower",
+    "source_prompt": "tower on coast",
+    "frames": 40,
+    "fps": 12.0,
+    "source": "watchtower/source.mp4",
+    "poster": "watchtower/poster.jpg",
+    "presets": [
+      {
+        "label": "Statue of Liberty",
+        "prompt": "statue of liberty on coast",
+        "guidance": 1.0
+      },
+      {
+        "label": "Big Ben",
+        "prompt": "Big Ben on coast",
+        "guidance": 1.0
+      },
+      {
+        "label": "Empire State",
+        "prompt": "Empire State Building on coast",
+        "guidance": 1.0
+      },
+      {
+        "label": "Pisa tower",
+        "prompt": "Leaning Tower of Pisa on coast",
+        "guidance": 1.0
+      },
+      {
+        "label": "Watercolor style",
+        "prompt": "tower on coast, watercolor painting",
+        "guidance": 1.0
+      }
+    ],
+    "subtitle": "Change the landmark"
+  },
+  {
+    "id": "music",
+    "title": "Music",
+    "source_prompt": "woman with headphone",
+    "frames": 40,
+    "fps": 24.0,
+    "source": "music/source.mp4",
+    "poster": "music/poster.jpg",
+    "presets": [
+      {
+        "label": "Red hair",
+        "prompt": "woman with red hair and headphone",
+        "guidance": 1.0
+      },
+      {
+        "label": "Pink hair",
+        "prompt": "woman with pink hair and headphone",
+        "guidance": 1.5
+      },
+      {
+        "label": "Platinum blonde",
+        "prompt": "woman with platinum blonde hair and headphones",
+        "guidance": 1.5
+      },
+      {
+        "label": "Dark hair",
+        "prompt": "woman with black hair and headphone",
+        "guidance": 1.5
+      },
+      {
+        "label": "Makeup",
+        "prompt": "woman with makeup and headphones",
+        "guidance": 1.0
+      },
+      {
+        "label": "Grandmother",
+        "prompt": "grandmother with headphones",
+        "guidance": 1.0
+      }
+    ],
+    "subtitle": "Change the look"
+  },
+  {
+    "id": "wolf",
+    "title": "Wolf",
+    "source_prompt": "wolf",
+    "frames": 40,
+    "fps": 20.0,
+    "source": "wolf/source.mp4",
+    "poster": "wolf/poster.jpg",
+    "presets": [
+      {
+        "label": "Husky",
+        "prompt": "a husky dog",
+        "guidance": 1.0
+      },
+      {
+        "label": "Fox",
+        "prompt": "a fox",
+        "guidance": 1.0
+      },
+      {
+        "label": "Shepherd",
+        "prompt": "a german shepherd dog",
+        "guidance": 1.0
+      },
+      {
+        "label": "Leopard",
+        "prompt": "a leopard",
+        "guidance": 1.0
+      },
+      {
+        "label": "Bear",
+        "prompt": "a bear",
+        "guidance": 1.0
+      },
+      {
+        "label": "White wolf",
+        "prompt": "a white wolf",
+        "guidance": 1.0
+      }
+    ],
+    "subtitle": "Change the animal"
+  }
+]
